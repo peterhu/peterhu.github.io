@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRAM Detective — Push Up, Pull Down</title>
+<style>
+  :root {
+    --bg: #14141f; --panel: #1e1e2e; --ink: #e8e6f0; --dim: #8a87a0;
+    --accent: #e0a34b; --line: #34344a; --night: #5a8fd0; --warn: #c0554f; --ok: #5fae6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 20px 14px 26px;
+  }
+  .head { text-align: center; margin-bottom: 10px; }
+  .head .tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+  .head h1 { font-size: 19px; font-weight: 600; margin-top: 3px; }
+  .head .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
+
+  .stage { display: flex; align-items: flex-start; gap: 16px; max-width: 900px; width: 100%; }
+
+  .detective { flex: 0 0 118px; text-align: center; padding-top: 4px; }
+  .detective svg { width: 82px; height: 82px; transition: transform .3s ease; }
+  .detective .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 6px 9px; font-size: 11.5px; line-height: 1.4; margin-top: 6px; text-align: left;
+    min-height: 66px; color: var(--ink);
+  }
+  .detective .bubble b { color: var(--accent); }
+
+  .center { flex: 1 1 auto; padding-top: 4px; min-width: 340px; }
+
+  .scene { position: relative; height: 300px; border-radius: 12px; background: #1a1a28; border: 1px solid var(--line); overflow: hidden; }
+  .scene svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .scene-label { position: absolute; top: 8px; left: 12px; font-size: 10px; letter-spacing: 1.5px; color: var(--dim); text-transform: uppercase; z-index: 6; }
+
+  .ph { opacity: 0; transition: opacity .5s ease; }
+  .show { opacity: 1; }
+
+  .golden {
+    margin-top: 12px; background: linear-gradient(180deg, #2a2317, #1e1a12);
+    border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px;
+    text-align: center; max-width: 900px; width: 100%;
+    opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease;
+  }
+  .golden.show { opacity: 1; transform: translateY(0); }
+  .golden .rule { font-size: 16px; font-weight: 700; color: var(--accent); line-height: 1.4; }
+
+  .controls { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+  button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #14141f; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  .hint { color: var(--dim); font-size: 12px; }
+
+  @media (max-width: 640px) {
+    .stage { flex-direction: column; align-items: center; }
+    .detective { flex: none; width: 100%; }
+    .center { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="head">
+    <div class="tag">DRAM Detective · Case File 2.6</div>
+    <h1>Push Up, Pull Down</h1>
+    <div class="sub">Two switches, a 240Ω yardstick, and a row of legs — the transmit driver's white box.</div>
+  </div>
+
+  <div class="stage">
+    <div class="detective">
+      <svg id="det" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M48 102 L112 102 L123 158 L37 158 Z" fill="#33465c"/>
+        <path d="M48 102 L112 102 L106 112 L54 112 Z" fill="#28394d"/>
+        <rect x="72" y="88" width="16" height="15" fill="#f5cd9f"/>
+        <ellipse cx="80" cy="66" rx="22" ry="24" fill="#f5cd9f"/>
+        <ellipse cx="89" cy="71" rx="8" ry="5.5" fill="#eab98c"/>
+        <circle cx="70" cy="64" r="2.6" fill="#26262b"/>
+        <circle cx="85" cy="64" r="2.6" fill="#26262b"/>
+        <path d="M63 57 L75 55" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M83 55 L92 57" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M53 42 Q54 18 80 16 Q106 18 107 42 Z" fill="#8f6c4a"/>
+        <path d="M53 42 Q80 51 107 42 L107 44 Q80 53 53 44 Z" fill="#7a5a3e"/>
+        <rect x="53" y="37" width="54" height="5" fill="#6b4e35"/>
+        <path d="M53 41 Q45 53 47 61 Q59 59 60 46 Z" fill="#8f6c4a"/>
+        <path d="M107 41 Q115 53 113 61 Q101 59 100 46 Z" fill="#8f6c4a"/>
+        <line x1="109" y1="81" x2="124" y2="96" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="98" cy="64" r="15" fill="#cfe9f4" opacity="0.55" stroke="#4a3a28" stroke-width="4.5"/>
+      </svg>
+      <div class="bubble" id="bubble">The transmit driver is two switches…</div>
+    </div>
+
+    <div class="center">
+      <div class="scene">
+        <div class="scene-label">push-pull · calibration · parallel legs</div>
+        <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <g id="ph1" class="ph"></g>
+          <g id="ph2" class="ph"></g>
+          <g id="ph3" class="ph"></g>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <button id="prev">‹ Back</button>
+        <button id="next" class="primary">Next ›</button>
+        <span class="hint" id="hint">Step 1 of 3</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="golden" id="golden">
+    <div class="rule">A switch that pulls up, a switch that pulls down, a row of small switches side by side, calibrated against a 240 standard — the transmit driver's white box is the art of how many switches to turn on.</div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var RED = "#c0554f", GOLD = "#e0a34b", GREEN = "#5fae6a", BLUE = "#5a8fd0", DIM = "#8a87a0";
+
+  function line(x1, y1, x2, y2, color, w) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="' + (w || 1.5) + '"/>';
+  }
+  function text(x, y, s, color, size, anchor) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" fill="' + color + '" font-size="' + (size || 11) + '">' + s + '</text>';
+  }
+  // a switch: a vertical gap between two nodes, optionally closed
+  function switchGap(x, y, color, closed) {
+    if (closed) {
+      return line(x, y - 8, x, y + 8, color, 2);
+    }
+    return line(x, y - 8, x, y - 2, color, 2) + line(x, y + 2, x, y + 8, color, 2) +
+           line(x, y - 8, x - 14, y - 2, color, 1.2) + '<circle cx="' + x + '" cy="' + (y - 2) + '" r="2" fill="' + color + '"/>';
+  }
+
+  // Step 1: two switches (push-pull)
+  var s1 = text(18, 28, "① two switches — push up, pull down", DIM, 11, "start");
+  // left: the circuit
+  s1 += text(110, 55, "VDDQ", RED, 13);
+  s1 += line(110, 62, 110, 92, RED, 2);
+  s1 += switchGap(110, 102, RED, false);
+  s1 += text(132, 100, "switch A (pushes up)", RED, 10, "start");
+  s1 += line(110, 110, 110, 148, RED, 2);
+  s1 += text(110, 158, "output DQ", DIM, 11);
+  s1 += line(110, 164, 110, 200, BLUE, 2);
+  s1 += switchGap(110, 210, BLUE, false);
+  s1 += text(132, 208, "switch B (pulls down)", BLUE, 10, "start");
+  s1 += line(110, 218, 110, 246, BLUE, 2);
+  s1 += text(110, 260, "VSSQ", BLUE, 13);
+  // right: the two states
+  s1 += text(330, 80, "output 1", GREEN, 12);
+  s1 += text(330, 96, "A closes, pushes the signal up", DIM, 10);
+  s1 += line(330, 108, 330, 150, GREEN, 2);
+  s1 += '<polygon points="330,108 324,114 336,114" fill="' + GREEN + '"/>';
+  s1 += text(330, 175, "output 0", BLUE, 12);
+  s1 += text(330, 191, "B closes, pulls the signal down", DIM, 10);
+  s1 += line(330, 203, 330, 245, BLUE, 2);
+  s1 += '<polygon points="330,245 324,239 336,239" fill="' + BLUE + '"/>';
+  s1 += text(430, 60, "never both at once:", DIM, 10);
+  s1 += text(430, 76, "that shorts VDDQ to VSSQ", DIM, 10);
+  s1 += text(430, 92, "and burns current for nothing", DIM, 10);
+  document.getElementById("ph1").innerHTML = s1;
+
+  // Step 2: 240Ω calibration (a balance)
+  var s2 = text(18, 28, "② calibrate with a 240Ω yardstick", DIM, 11, "start");
+  s2 += text(110, 55, "VDDQ", RED, 13);
+  s2 += line(110, 62, 110, 100, RED, 2);
+  s2 += switchGap(110, 110, GOLD, false);
+  s2 += text(132, 108, "adjustable up-switch", GOLD, 10, "start");
+  s2 += line(110, 118, 110, 150, GOLD, 2);
+  s2 += '<circle cx="110" cy="150" r="4" fill="' + GOLD + '"/>';
+  s2 += text(110, 168, "calibration pin", DIM, 10);
+  s2 += line(110, 174, 110, 210, GOLD, 2);
+  s2 += '<rect x="98" y="210" width="24" height="26" rx="3" fill="#1e1e2e" stroke="' + GREEN + '" stroke-width="2"/>';
+  s2 += text(110, 227, "240Ω", GREEN, 11);
+  s2 += line(110, 236, 110, 252, GREEN, 2);
+  s2 += text(110, 266, "VSSQ", GREEN, 13);
+  // right: the balance (comparator)
+  s2 += text(330, 90, "a balance:", DIM, 11);
+  s2 += '<polygon points="330,120 330,190 300,155" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="2"/>';
+  s2 += text(322, 150, "pin", GOLD, 10, "end");
+  s2 += text(352, 128, "half the supply", DIM, 10, "start");
+  s2 += line(330, 155, 410, 155, DIM, 1.5);
+  s2 += text(330, 205, "adjust until the pin sits at half the supply", DIM, 10);
+  s2 += text(330, 221, "→ the two resistances are equal (240Ω)", DIM, 10);
+  document.getElementById("ph2").innerHTML = s2;
+
+  // Step 3: parallel legs + the bucket
+  var s3 = text(18, 28, "③ a row of legs — how many open, how much force", DIM, 11, "start");
+  // row of 6 legs
+  var legs = [240, 120, 80, 60, 48, 40];
+  for (var i = 0; i < 6; i++) {
+    var lx = 40 + i * 34;
+    var col = (i < 2) ? GREEN : ((i < 4) ? GOLD : RED);
+    s3 += '<rect x="' + lx + '" y="70" width="20" height="40" rx="4" fill="#1e1e2e" stroke="' + col + '" stroke-width="1.5"/>';
+    s3 += text(lx + 10, 95, "leg", col, 9);
+  }
+  s3 += text(145, 135, "open 1 → 240Ω · open 6 → 40Ω", DIM, 11);
+  s3 += text(145, 151, "the more open, the stronger", DIM, 10);
+  // right: the bucket (slew)
+  s3 += '<rect x="380" y="80" width="60" height="70" rx="4" fill="#1e1e2e" stroke="' + BLUE + '" stroke-width="2"/>';
+  s3 += '<rect x="390" y="45" width="16" height="30" rx="3" fill="#1e1e2e" stroke="' + BLUE + '" stroke-width="1.5"/>';
+  s3 += text(408, 62, "faucet", BLUE, 9, "start");
+  s3 += '<path d="M 395 75 L 395 68" stroke="' + BLUE + '" stroke-width="2"/>';
+  s3 += text(408, 122, "bucket", DIM, 10, "start");
+  s3 += text(408, 172, "more current → water rises faster", DIM, 10, "start");
+  s3 += text(408, 188, "→ steeper edge", DIM, 10, "start");
+  s3 += text(280, 250, "drive strength and edge speed are two faces of the same legs", DIM, 10);
+  document.getElementById("ph3").innerHTML = s3;
+
+  // step machinery
+  var steps = ["ph1", "ph2", "ph3"];
+  var bubbles = [
+    "The transmit driver is two switches: one pushes the signal up (a 1), one pulls it down (a 0). They must never close together — that would short the supply to ground.",
+    "To know the strength is right, calibrate against a standard 240Ω resistor. Adjust the up-switch until the pin sits at half the supply — then the two resistances are equal.",
+    "The switch is a row of small legs in parallel. Drive strength and edge speed are both 'how many are open' — open more, stronger and steeper."
+  ];
+  var i = 0;
+  var bubble = document.getElementById("bubble");
+  var hint = document.getElementById("hint");
+  var golden = document.getElementById("golden");
+  function render() {
+    steps.forEach(function (s, k) { document.getElementById(s).classList.toggle("show", k === i); });
+    bubble.innerHTML = bubbles[i];
+    hint.textContent = "Step " + (i + 1) + " of " + steps.length;
+    golden.classList.toggle("show", i === steps.length - 1);
+    document.getElementById("prev").disabled = (i === 0);
+    document.getElementById("next").textContent = (i === steps.length - 1) ? "Restart" : "Next ›";
+  }
+  document.getElementById("next").addEventListener("click", function () { i = (i + 1) % steps.length; render(); });
+  document.getElementById("prev").addEventListener("click", function () { i = (i - 1 + steps.length) % steps.length; render(); });
+  render();
+  var t = setInterval(function () { i = (i + 1) % steps.length; render(); }, 5200);
+  document.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { clearInterval(t); }); });
+})();
+</script>
+</body>
+</html>
