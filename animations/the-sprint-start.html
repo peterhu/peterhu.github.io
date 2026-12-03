@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRAM Detective — Sprint at the Start</title>
+<style>
+  :root {
+    --bg: #14141f; --panel: #1e1e2e; --ink: #e8e6f0; --dim: #8a87a0;
+    --accent: #e0a34b; --line: #34344a; --night: #5a8fd0; --warn: #c0554f; --ok: #5fae6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 20px 14px 26px;
+  }
+  .head { text-align: center; margin-bottom: 10px; }
+  .head .tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+  .head h1 { font-size: 19px; font-weight: 600; margin-top: 3px; }
+  .head .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
+
+  .stage { display: flex; align-items: flex-start; gap: 16px; max-width: 900px; width: 100%; }
+
+  .detective { flex: 0 0 118px; text-align: center; padding-top: 4px; }
+  .detective svg { width: 82px; height: 82px; transition: transform .3s ease; }
+  .detective .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 6px 9px; font-size: 11.5px; line-height: 1.4; margin-top: 6px; text-align: left;
+    min-height: 66px; color: var(--ink);
+  }
+  .detective .bubble b { color: var(--accent); }
+
+  .center { flex: 1 1 auto; padding-top: 4px; min-width: 340px; }
+
+  .scene { position: relative; height: 300px; border-radius: 12px; background: #1a1a28; border: 1px solid var(--line); overflow: hidden; }
+  .scene svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .scene-label { position: absolute; top: 8px; left: 12px; font-size: 10px; letter-spacing: 1.5px; color: var(--dim); text-transform: uppercase; z-index: 6; }
+
+  .ph { opacity: 0; transition: opacity .5s ease; }
+  .show { opacity: 1; }
+
+  .golden {
+    margin-top: 12px; background: linear-gradient(180deg, #2a2317, #1e1a12);
+    border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px;
+    text-align: center; max-width: 900px; width: 100%;
+    opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease;
+  }
+  .golden.show { opacity: 1; transform: translateY(0); }
+  .golden .rule { font-size: 16px; font-weight: 700; color: var(--accent); line-height: 1.4; }
+
+  .controls { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+  button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #14141f; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  .hint { color: var(--dim); font-size: 12px; }
+
+  @media (max-width: 640px) {
+    .stage { flex-direction: column; align-items: center; }
+    .detective { flex: none; width: 100%; }
+    .center { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="head">
+    <div class="tag">DRAM Detective · Case File 2.7</div>
+    <h1>Sprint at the Start</h1>
+    <div class="sub">A run of 1s shrinks — pre-emphasis sprints the first bit, and the same row of legs splits into static + eq.</div>
+  </div>
+
+  <div class="stage">
+    <div class="detective">
+      <svg id="det" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M48 102 L112 102 L123 158 L37 158 Z" fill="#33465c"/>
+        <path d="M48 102 L112 102 L106 112 L54 112 Z" fill="#28394d"/>
+        <rect x="72" y="88" width="16" height="15" fill="#f5cd9f"/>
+        <ellipse cx="80" cy="66" rx="22" ry="24" fill="#f5cd9f"/>
+        <ellipse cx="89" cy="71" rx="8" ry="5.5" fill="#eab98c"/>
+        <circle cx="70" cy="64" r="2.6" fill="#26262b"/>
+        <circle cx="85" cy="64" r="2.6" fill="#26262b"/>
+        <path d="M63 57 L75 55" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M83 55 L92 57" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M53 42 Q54 18 80 16 Q106 18 107 42 Z" fill="#8f6c4a"/>
+        <path d="M53 42 Q80 51 107 42 L107 44 Q80 53 53 44 Z" fill="#7a5a3e"/>
+        <rect x="53" y="37" width="54" height="5" fill="#6b4e35"/>
+        <path d="M53 41 Q45 53 47 61 Q59 59 60 46 Z" fill="#8f6c4a"/>
+        <path d="M107 41 Q115 53 113 61 Q101 59 100 46 Z" fill="#8f6c4a"/>
+        <line x1="109" y1="81" x2="124" y2="96" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="98" cy="64" r="15" fill="#cfe9f4" opacity="0.55" stroke="#4a3a28" stroke-width="4.5"/>
+      </svg>
+      <div class="bubble" id="bubble">A run of 1s — the trace eats the first one's highs…</div>
+    </div>
+
+    <div class="center">
+      <div class="scene">
+        <div class="scene-label">run of 1s · pre-emphasis · static legs + eq legs</div>
+        <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <g id="ph1" class="ph"></g>
+          <g id="ph2" class="ph"></g>
+          <g id="ph3" class="ph"></g>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <button id="prev">‹ Back</button>
+        <button id="next" class="primary">Next ›</button>
+        <span class="hint" id="hint">Step 1 of 3</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="golden" id="golden">
+    <div class="rule">Sprint at the start, then steady — pre-emphasis shouts louder on the transition, so the trace eats it down to level.</div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var RED = "#c0554f", GOLD = "#e0a34b", GREEN = "#5fae6a", BLUE = "#5a8fd0", DIM = "#8a87a0";
+
+  function line(x1, y1, x2, y2, color, w) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="' + (w || 1.5) + '"/>';
+  }
+  function text(x, y, s, color, size, anchor) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" fill="' + color + '" font-size="' + (size || 11) + '">' + s + '</text>';
+  }
+  function bar(x, y, h, color) {
+    return '<rect x="' + x + '" y="' + (y - h) + '" width="28" height="' + h + '" fill="' + color + '" rx="3"/>';
+  }
+
+  // Step 1: the problem — a run of 1s shrinks
+  var s1 = text(18, 28, "① a run of 1s shrinks — the trace eats the highs", DIM, 11, "start");
+  // sent: all the same height
+  s1 += text(70, 58, "sent", DIM, 10);
+  s1 += bar(40, 90, 44, BLUE);
+  s1 += bar(78, 90, 44, BLUE);
+  s1 += bar(116, 90, 44, BLUE);
+  s1 += bar(154, 90, 44, BLUE);
+  s1 += text(60, 105, "1", BLUE, 10); s1 += text(98, 105, "1", BLUE, 10);
+  s1 += text(136, 105, "1", BLUE, 10); s1 += text(174, 105, "1", BLUE, 10);
+  // the trace eats
+  s1 += text(230, 62, "trace eats", RED, 10);
+  s1 += text(230, 78, "the highs →", RED, 10);
+  // received: later ones shrink
+  s1 += text(330, 58, "received", DIM, 10);
+  s1 += bar(300, 90, 44, GREEN);
+  s1 += bar(338, 90, 34, GREEN);
+  s1 += bar(376, 90, 26, GREEN);
+  s1 += bar(414, 90, 20, GREEN);
+  s1 += text(462, 78, "the later bits", RED, 10);
+  s1 += text(462, 94, "shrink → misjudged", RED, 10);
+  // the runner losing steam
+  s1 += text(70, 250, "a runner whose later strides weaken", DIM, 10);
+  for (var i = 0; i < 4; i++) {
+    s1 += bar(50 + i * 34, 225, 30 - i * 6, DIM);
+  }
+  document.getElementById("ph1").innerHTML = s1;
+
+  // Step 2: the fix — sprint at the start
+  var s2 = text(18, 28, "② sprint the first bit — extra height on the transition", DIM, 11, "start");
+  s2 += text(70, 58, "pre-emphasis", GOLD, 10);
+  s2 += bar(40, 90, 60, GOLD);   // the sprint: taller
+  s2 += bar(78, 90, 44, BLUE);
+  s2 += bar(116, 90, 44, BLUE);
+  s2 += bar(154, 90, 44, BLUE);
+  s2 += text(54, 108, "sprint ↑", GOLD, 10);
+  s2 += text(98, 105, "1", BLUE, 10); s2 += text(136, 105, "1", BLUE, 10); s2 += text(174, 105, "1", BLUE, 10);
+  s2 += text(230, 62, "trace eats", RED, 10);
+  s2 += text(230, 78, "the highs →", RED, 10);
+  s2 += text(330, 58, "received", DIM, 10);
+  s2 += bar(300, 90, 44, GREEN);
+  s2 += bar(338, 90, 44, GREEN);
+  s2 += bar(376, 90, 44, GREEN);
+  s2 += bar(414, 90, 44, GREEN);
+  s2 += text(462, 86, "all level again", GREEN, 10);
+  // the runner sprinting the first stretch
+  s2 += text(70, 250, "sprint the first stretch, then steady", DIM, 10);
+  s2 += bar(50, 225, 40, GOLD);
+  s2 += bar(84, 225, 30, DIM); s2 += bar(118, 225, 30, DIM); s2 += bar(152, 225, 30, DIM);
+  document.getElementById("ph2").innerHTML = s2;
+
+  // Step 3: the circuit — static legs + eq legs
+  var s3 = text(18, 28, "③ the same row of legs, split into two groups", DIM, 11, "start");
+  // left: static legs (always on)
+  s3 += text(90, 58, "static legs — always on", GREEN, 11);
+  for (var j = 0; j < 4; j++) {
+    var lx = 40 + j * 30;
+    s3 += '<rect x="' + lx + '" y="70" width="20" height="40" rx="4" fill="#1e1e2e" stroke="' + GREEN + '" stroke-width="1.5"/>';
+    s3 += line(lx + 10, 70, lx + 10, 110, GREEN, 2);
+  }
+  s3 += text(100, 130, "hold the steady swing", GREEN, 10);
+  // right: eq legs (only on transition)
+  s3 += text(390, 58, "eq legs — only on transition", GOLD, 11);
+  for (var k = 0; k < 4; k++) {
+    var rx = 340 + k * 30;
+    s3 += '<rect x="' + rx + '" y="70" width="20" height="40" rx="4" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="1.5"/>';
+    s3 += line(rx + 10, 70, rx + 10, 78, GOLD, 2) + line(rx + 10, 88, rx + 10, 110, GOLD, 2);
+  }
+  s3 += text(400, 130, "extra push on the jump", GOLD, 10);
+  // the transition bit gets both
+  s3 += text(230, 175, "transition bit:", DIM, 10);
+  s3 += text(230, 192, "static + eq together", GOLD, 11);
+  s3 += text(230, 212, "non-transition bit:", DIM, 10);
+  s3 += text(230, 229, "static legs only", GREEN, 11);
+  s3 += text(230, 256, "→ the jump swings a notch higher", DIM, 10);
+  document.getElementById("ph3").innerHTML = s3;
+
+  // step machinery
+  var steps = ["ph1", "ph2", "ph3"];
+  var bubbles = [
+    "Send 1 1 1 1 — only the first 1 carries a transition, and the trace eats the highs. The later 1s arrive smaller, easy to misjudge.",
+    "Sprint the first bit: give the transition extra height. The trace eats its share, and everything lands level at the receiver.",
+    "The same row of legs as the driver, split in two. Static legs stay on for the steady swing; eq legs close only on the transition, giving the jump its extra push."
+  ];
+  var i = 0;
+  var bubble = document.getElementById("bubble");
+  var hint = document.getElementById("hint");
+  var golden = document.getElementById("golden");
+  function render() {
+    steps.forEach(function (s, k) { document.getElementById(s).classList.toggle("show", k === i); });
+    bubble.innerHTML = bubbles[i];
+    hint.textContent = "Step " + (i + 1) + " of " + steps.length;
+    golden.classList.toggle("show", i === steps.length - 1);
+    document.getElementById("prev").disabled = (i === 0);
+    document.getElementById("next").textContent = (i === steps.length - 1) ? "Restart" : "Next ›";
+  }
+  document.getElementById("next").addEventListener("click", function () { i = (i + 1) % steps.length; render(); });
+  document.getElementById("prev").addEventListener("click", function () { i = (i - 1 + steps.length) % steps.length; render(); });
+  render();
+  var t = setInterval(function () { i = (i + 1) % steps.length; render(); }, 5200);
+  document.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { clearInterval(t); }); });
+})();
+</script>
+</body>
+</html>
