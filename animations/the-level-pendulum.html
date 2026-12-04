@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRAM Detective — Level the Pendulum</title>
+<style>
+  :root {
+    --bg: #14141f; --panel: #1e1e2e; --ink: #e8e6f0; --dim: #8a87a0;
+    --accent: #e0a34b; --line: #34344a; --night: #5a8fd0; --warn: #c0554f; --ok: #5fae6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 20px 14px 26px;
+  }
+  .head { text-align: center; margin-bottom: 10px; }
+  .head .tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+  .head h1 { font-size: 19px; font-weight: 600; margin-top: 3px; }
+  .head .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
+
+  .stage { display: flex; align-items: flex-start; gap: 16px; max-width: 900px; width: 100%; }
+
+  .detective { flex: 0 0 118px; text-align: center; padding-top: 4px; }
+  .detective svg { width: 82px; height: 82px; transition: transform .3s ease; }
+  .detective .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 6px 9px; font-size: 11.5px; line-height: 1.4; margin-top: 6px; text-align: left;
+    min-height: 66px; color: var(--ink);
+  }
+  .detective .bubble b { color: var(--accent); }
+
+  .center { flex: 1 1 auto; padding-top: 4px; min-width: 340px; }
+
+  .scene { position: relative; height: 300px; border-radius: 12px; background: #1a1a28; border: 1px solid var(--line); overflow: hidden; }
+  .scene svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .scene-label { position: absolute; top: 8px; left: 12px; font-size: 10px; letter-spacing: 1.5px; color: var(--dim); text-transform: uppercase; z-index: 6; }
+
+  .ph { opacity: 0; transition: opacity .5s ease; }
+  .show { opacity: 1; }
+
+  .golden {
+    margin-top: 12px; background: linear-gradient(180deg, #2a2317, #1e1a12);
+    border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px;
+    text-align: center; max-width: 900px; width: 100%;
+    opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease;
+  }
+  .golden.show { opacity: 1; transform: translateY(0); }
+  .golden .rule { font-size: 16px; font-weight: 700; color: var(--accent); line-height: 1.4; }
+
+  .controls { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+  button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #14141f; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  .hint { color: var(--dim); font-size: 12px; }
+
+  @media (max-width: 640px) {
+    .stage { flex-direction: column; align-items: center; }
+    .detective { flex: none; width: 100%; }
+    .center { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="head">
+    <div class="tag">DRAM Detective · Case File 2.8</div>
+    <h1>Level the Pendulum</h1>
+    <div class="sub">High short, low long — DCC measures and nudges the edges, and a starved inverter moves them.</div>
+  </div>
+
+  <div class="stage">
+    <div class="detective">
+      <svg id="det" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M48 102 L112 102 L123 158 L37 158 Z" fill="#33465c"/>
+        <path d="M48 102 L112 102 L106 112 L54 112 Z" fill="#28394d"/>
+        <rect x="72" y="88" width="16" height="15" fill="#f5cd9f"/>
+        <ellipse cx="80" cy="66" rx="22" ry="24" fill="#f5cd9f"/>
+        <ellipse cx="89" cy="71" rx="8" ry="5.5" fill="#eab98c"/>
+        <circle cx="70" cy="64" r="2.6" fill="#26262b"/>
+        <circle cx="85" cy="64" r="2.6" fill="#26262b"/>
+        <path d="M63 57 L75 55" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M83 55 L92 57" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M53 42 Q54 18 80 16 Q106 18 107 42 Z" fill="#8f6c4a"/>
+        <path d="M53 42 Q80 51 107 42 L107 44 Q80 53 53 44 Z" fill="#7a5a3e"/>
+        <rect x="53" y="37" width="54" height="5" fill="#6b4e35"/>
+        <path d="M53 41 Q45 53 47 61 Q59 59 60 46 Z" fill="#8f6c4a"/>
+        <path d="M107 41 Q115 53 113 61 Q101 59 100 46 Z" fill="#8f6c4a"/>
+        <line x1="109" y1="81" x2="124" y2="96" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="98" cy="64" r="15" fill="#cfe9f4" opacity="0.55" stroke="#4a3a28" stroke-width="4.5"/>
+      </svg>
+      <div class="bubble" id="bubble">A clock should be high half the time, low half the time…</div>
+    </div>
+
+    <div class="center">
+      <div class="scene">
+        <div class="scene-label">duty cycle · measure &amp; nudge · current-starved buffer</div>
+        <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <g id="ph1" class="ph"></g>
+          <g id="ph2" class="ph"></g>
+          <g id="ph3" class="ph"></g>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <button id="prev">‹ Back</button>
+        <button id="next" class="primary">Next ›</button>
+        <span class="hint" id="hint">Step 1 of 3</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="golden" id="golden">
+    <div class="rule">Level the pendulum, even left and right — DCC evens the two edges, and the duty cycle returns to 50/50.</div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var RED = "#c0554f", GOLD = "#e0a34b", GREEN = "#5fae6a", BLUE = "#5a8fd0", DIM = "#8a87a0";
+
+  function line(x1, y1, x2, y2, color, w) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="' + (w || 1.5) + '"/>';
+  }
+  function text(x, y, s, color, size, anchor) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" fill="' + color + '" font-size="' + (size || 11) + '">' + s + '</text>';
+  }
+
+  // Step 1: the problem — high short, low long
+  var s1 = text(18, 28, "① the clock is lopsided — high short, low long", DIM, 11, "start");
+  // distorted square wave: short high, long low
+  s1 += text(70, 58, "the clock", DIM, 10);
+  s1 += line(40, 88, 100, 88, BLUE, 2);       // high (short)
+  s1 += line(100, 88, 100, 132, BLUE, 2);     // falling
+  s1 += line(100, 132, 180, 132, BLUE, 2);    // low (long)
+  s1 += line(180, 132, 180, 88, BLUE, 2);     // rising
+  s1 += line(180, 88, 240, 88, BLUE, 2);      // high (short again)
+  s1 += text(70, 150, "high short, low long", RED, 10);
+  // the two edges bunch up
+  s1 += text(320, 80, "the two edges bunch up:", RED, 11);
+  s1 += text(320, 98, "the second bit gets only", RED, 10);
+  s1 += text(320, 114, "a narrow sliver → misjudged", RED, 10);
+  // a pendulum tilting
+  s1 += text(380, 250, "a pendulum swinging lopsided", DIM, 10);
+  s1 += line(400, 195, 360, 235, DIM, 2);   // tilted rod to the left
+  s1 += '<circle cx="360" cy="240" r="9" fill="' + GOLD + '"/>';
+  s1 += line(430, 195, 470, 235, DIM, 2);   // tilted rod to the right
+  s1 += '<circle cx="470" cy="240" r="9" fill="' + GOLD + '"/>';
+  s1 += line(400, 195, 430, 195, DIM, 1.5); // pivot bar
+  s1 += text(400, 182, "pivot", DIM, 9);
+  document.getElementById("ph1").innerHTML = s1;
+
+  // Step 2: the fix — measure, nudge, level
+  var s2 = text(18, 28, "② a closed loop — measure, nudge, level", DIM, 11, "start");
+  s2 += text(70, 58, "measure", GREEN, 11);
+  s2 += text(70, 74, "→ how far off?", GREEN, 10);
+  s2 += text(70, 90, "nudge the edges", GOLD, 11);
+  s2 += text(70, 106, "→ speed the slow edge up", GOLD, 10);
+  s2 += text(70, 122, "→ push the fast edge back", GOLD, 10);
+  s2 += text(70, 138, "measure again…", GREEN, 11);
+  s2 += text(70, 154, "until 50/50", GREEN, 10);
+  // leveled square wave
+  s2 += text(320, 58, "leveled clock", DIM, 10);
+  s2 += line(300, 88, 340, 88, GREEN, 2);   // high
+  s2 += line(340, 88, 340, 132, GREEN, 2);  // falling
+  s2 += line(340, 132, 380, 132, GREEN, 2); // low (equal)
+  s2 += line(380, 132, 380, 88, GREEN, 2);  // rising
+  s2 += line(380, 88, 420, 88, GREEN, 2);   // high
+  s2 += text(360, 150, "high = low, 50/50", GREEN, 10);
+  // leveled pendulum
+  s2 += text(440, 250, "the pendulum levels out", DIM, 10);
+  s2 += line(400, 195, 400, 235, GREEN, 2);   // straight rod
+  s2 += '<circle cx="400" cy="240" r="9" fill="' + GREEN + '"/>';
+  s2 += line(400, 195, 400, 182, DIM, 1.5);   // pivot
+  s2 += text(400, 175, "pivot", DIM, 9);
+  document.getElementById("ph2").innerHTML = s2;
+
+  // Step 3: the circuit — current-starved buffer
+  var s3 = text(18, 28, "③ a starved inverter moves the edge", DIM, 11, "start");
+  // left: the circuit
+  s3 += text(120, 55, "supply", RED, 12);
+  s3 += line(120, 62, 120, 82, RED, 2);
+  s3 += '<rect x="110" y="82" width="20" height="14" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="1.5"/>';
+  s3 += text(150, 93, "limit PMOS (chokes current)", GOLD, 10, "start");
+  s3 += line(120, 96, 120, 116, RED, 2);
+  s3 += '<rect x="110" y="116" width="20" height="14" fill="#1e1e2e" stroke="' + RED + '" stroke-width="1.5"/>';
+  s3 += text(150, 127, "pull-up PMOS", RED, 10, "start");
+  s3 += line(120, 130, 120, 150, BLUE, 2);
+  s3 += '<circle cx="120" cy="150" r="4" fill="' + BLUE + '"/>';
+  s3 += text(120, 168, "output → load cap", BLUE, 10);
+  s3 += line(120, 174, 120, 194, BLUE, 2);
+  s3 += '<rect x="110" y="194" width="20" height="14" fill="#1e1e2e" stroke="' + BLUE + '" stroke-width="1.5"/>';
+  s3 += text(150, 205, "pull-down NMOS", BLUE, 10, "start");
+  s3 += line(120, 208, 120, 228, BLUE, 2);
+  s3 += '<rect x="110" y="228" width="20" height="14" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="1.5"/>';
+  s3 += text(150, 239, "limit NMOS (chokes current)", GOLD, 10, "start");
+  s3 += line(120, 242, 120, 262, BLUE, 2);
+  s3 += text(120, 276, "ground", BLUE, 12);
+  // right: the explanation
+  s3 += text(380, 70, "less current → slower fill", GOLD, 12);
+  s3 += text(380, 90, "→ the edge arrives later", GOLD, 11);
+  s3 += text(380, 120, "the inverter is starved:", DIM, 11);
+  s3 += text(380, 138, "the limiters choke the current,", DIM, 10);
+  s3 += text(380, 154, "so it flips slowly", DIM, 10);
+  s3 += text(380, 184, "fix the duty cycle:", GREEN, 11);
+  s3 += text(380, 202, "turn the rise limiter up", GREEN, 10);
+  s3 += text(380, 218, "turn the fall limiter down", GREEN, 10);
+  s3 += text(380, 234, "→ the two edges come together", GREEN, 10);
+  document.getElementById("ph3").innerHTML = s3;
+
+  // step machinery
+  var steps = ["ph1", "ph2", "ph3"];
+  var bubbles = [
+    "The clock should be high half the time and low half the time. But it comes out lopsided — high short, low long — so the two edges bunch up and the second bit gets only a sliver.",
+    "DCC is a closed loop: measure how far the duty cycle is off, nudge the edges (speed the slow one up, push the fast one back), then measure again until it's 50/50.",
+    "The edge is moved by a current-starved buffer: an inverter with limiters above and below that choke the current. Less current, slower fill, later edge — turn the two limiters against each other to even the edges."
+  ];
+  var i = 0;
+  var bubble = document.getElementById("bubble");
+  var hint = document.getElementById("hint");
+  var golden = document.getElementById("golden");
+  function render() {
+    steps.forEach(function (s, k) { document.getElementById(s).classList.toggle("show", k === i); });
+    bubble.innerHTML = bubbles[i];
+    hint.textContent = "Step " + (i + 1) + " of " + steps.length;
+    golden.classList.toggle("show", i === steps.length - 1);
+    document.getElementById("prev").disabled = (i === 0);
+    document.getElementById("next").textContent = (i === steps.length - 1) ? "Restart" : "Next ›";
+  }
+  document.getElementById("next").addEventListener("click", function () { i = (i + 1) % steps.length; render(); });
+  document.getElementById("prev").addEventListener("click", function () { i = (i - 1 + steps.length) % steps.length; render(); });
+  render();
+  var t = setInterval(function () { i = (i + 1) % steps.length; render(); }, 5200);
+  document.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { clearInterval(t); }); });
+})();
+</script>
+</body>
+</html>
