@@ -3,6 +3,11 @@ layout: page
 title: Home
 ---
 <div class="page page-index">
+  <div class="site-intro">
+    <h1>DRAM Detective</h1>
+    <p>DDR5 memory training case files, written by a firmware engineer with nearly 20 years at Insyde, AMD, and Intel.</p>
+    <p>Each case triangulates the log, the firmware source, and the JEDEC spec, then compresses the answer into a five-second animation. <a href="{{ site.baseurl }}/pages/about.html" class="hover-underline">About →</a></p>
+  </div>
   {% assign en_posts = site.posts | where_exp: "post", "post.lang != 'zh'" %}
   <div class="list-post">
     <ul>

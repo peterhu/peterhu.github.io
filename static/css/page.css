@@ -125,3 +125,24 @@
     font-size: 14px;
   }
 }
+.site-intro {
+  padding: 4px 0 26px 0;
+  border-bottom: 1px solid #eaeaea;
+  margin-bottom: 22px;
+}
+.site-intro h1 {
+  font-size: 26px;
+  font-weight: bold;
+  padding-bottom: 12px;
+}
+.site-intro p {
+  font-size: 15px;
+  line-height: 1.8;
+  color: #444444;
+}
+.site-intro p + p {
+  margin-top: 4px;
+}
+.site-intro a {
+  border-bottom: 1px solid #333333;
+}
