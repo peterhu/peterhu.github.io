@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRAM Detective — Each Rank Its Own Ledger</title>
+<style>
+  :root {
+    --bg: #14141f; --panel: #1e1e2e; --ink: #e8e6f0; --dim: #8a87a0;
+    --accent: #e0a34b; --line: #34344a; --night: #5a8fd0; --warn: #c0554f; --ok: #5fae6a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 20px 14px 26px;
+  }
+  .head { text-align: center; margin-bottom: 10px; }
+  .head .tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent); }
+  .head h1 { font-size: 19px; font-weight: 600; margin-top: 3px; }
+  .head .sub { color: var(--dim); font-size: 12px; margin-top: 2px; }
+
+  .stage { display: flex; align-items: flex-start; gap: 16px; max-width: 900px; width: 100%; }
+
+  .detective { flex: 0 0 118px; text-align: center; padding-top: 4px; }
+  .detective svg { width: 82px; height: 82px; transition: transform .3s ease; }
+  .detective .bubble {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 6px 9px; font-size: 11.5px; line-height: 1.4; margin-top: 6px; text-align: left;
+    min-height: 66px; color: var(--ink);
+  }
+  .detective .bubble b { color: var(--accent); }
+
+  .center { flex: 1 1 auto; padding-top: 4px; min-width: 340px; }
+
+  .scene { position: relative; height: 300px; border-radius: 12px; background: #1a1a28; border: 1px solid var(--line); overflow: hidden; }
+  .scene svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+  .scene-label { position: absolute; top: 8px; left: 12px; font-size: 10px; letter-spacing: 1.5px; color: var(--dim); text-transform: uppercase; z-index: 6; }
+
+  .ph { opacity: 0; transition: opacity .5s ease; }
+  .show { opacity: 1; }
+
+  .golden {
+    margin-top: 12px; background: linear-gradient(180deg, #2a2317, #1e1a12);
+    border: 1px solid var(--accent); border-radius: 12px; padding: 12px 16px;
+    text-align: center; max-width: 900px; width: 100%;
+    opacity: 0; transform: translateY(10px); transition: opacity .5s ease, transform .5s ease;
+  }
+  .golden.show { opacity: 1; transform: translateY(0); }
+  .golden .rule { font-size: 16px; font-weight: 700; color: var(--accent); line-height: 1.4; }
+
+  .controls { margin-top: 12px; display: flex; gap: 10px; align-items: center; }
+  button {
+    background: var(--panel); color: var(--ink); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #14141f; border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .4; cursor: default; }
+  .hint { color: var(--dim); font-size: 12px; }
+
+  @media (max-width: 640px) {
+    .stage { flex-direction: column; align-items: center; }
+    .detective { flex: none; width: 100%; }
+    .center { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="head">
+    <div class="tag">DRAM Detective · Case File 2.9</div>
+    <h1>Each Rank Its Own Ledger</h1>
+    <div class="sub">One bus, several ranks, different delays — the PHY stores a delay per rank, and swaps it on every chip-select switch.</div>
+  </div>
+
+  <div class="stage">
+    <div class="detective">
+      <svg id="det" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+        <path d="M48 102 L112 102 L123 158 L37 158 Z" fill="#33465c"/>
+        <path d="M48 102 L112 102 L106 112 L54 112 Z" fill="#28394d"/>
+        <rect x="72" y="88" width="16" height="15" fill="#f5cd9f"/>
+        <ellipse cx="80" cy="66" rx="22" ry="24" fill="#f5cd9f"/>
+        <ellipse cx="89" cy="71" rx="8" ry="5.5" fill="#eab98c"/>
+        <circle cx="70" cy="64" r="2.6" fill="#26262b"/>
+        <circle cx="85" cy="64" r="2.6" fill="#26262b"/>
+        <path d="M63 57 L75 55" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M83 55 L92 57" stroke="#26262b" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M53 42 Q54 18 80 16 Q106 18 107 42 Z" fill="#8f6c4a"/>
+        <path d="M53 42 Q80 51 107 42 L107 44 Q80 53 53 44 Z" fill="#7a5a3e"/>
+        <rect x="53" y="37" width="54" height="5" fill="#6b4e35"/>
+        <path d="M53 41 Q45 53 47 61 Q59 59 60 46 Z" fill="#8f6c4a"/>
+        <path d="M107 41 Q115 53 113 61 Q101 59 100 46 Z" fill="#8f6c4a"/>
+        <line x1="109" y1="81" x2="124" y2="96" stroke="#4a3a28" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="98" cy="64" r="15" fill="#cfe9f4" opacity="0.55" stroke="#4a3a28" stroke-width="4.5"/>
+      </svg>
+      <div class="bubble" id="bubble">Several ranks share one bus — but each sits at a different distance…</div>
+    </div>
+
+    <div class="center">
+      <div class="scene">
+        <div class="scene-label">fly-by delay · per-rank ledger · latch vs enable</div>
+        <svg viewBox="0 0 560 300" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+          <g id="ph1" class="ph"></g>
+          <g id="ph2" class="ph"></g>
+          <g id="ph3" class="ph"></g>
+        </svg>
+      </div>
+
+      <div class="controls">
+        <button id="prev">‹ Back</button>
+        <button id="next" class="primary">Next ›</button>
+        <span class="hint" id="hint">Step 1 of 3</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="golden" id="golden">
+    <div class="rule">One bus, several ranks, each with its own delay recorded — whoever's turn it is, use that rank's ledger.</div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var RED = "#c0554f", GOLD = "#e0a34b", GREEN = "#5fae6a", BLUE = "#5a8fd0", DIM = "#8a87a0";
+
+  function line(x1, y1, x2, y2, color, w) {
+    return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + color + '" stroke-width="' + (w || 1.5) + '"/>';
+  }
+  function text(x, y, s, color, size, anchor) {
+    return '<text x="' + x + '" y="' + y + '" text-anchor="' + (anchor || "middle") + '" fill="' + color + '" font-size="' + (size || 11) + '">' + s + '</text>';
+  }
+
+  // Step 1: the problem — one bus, different fly-by delays
+  var s1 = text(18, 28, "① one bus, several ranks, different delays", DIM, 11, "start");
+  // clock source on the left
+  s1 += text(60, 96, "clock", DIM, 10);
+  s1 += text(60, 110, "source", DIM, 10);
+  // the fly-by string: one bus with ranks threaded on it
+  s1 += line(90, 103, 500, 103, BLUE, 2);
+  var ranks = [0, 1, 2, 3];
+  var xs = [150, 250, 350, 450];
+  for (var i = 0; i < 4; i++) {
+    s1 += '<circle cx="' + xs[i] + '" cy="103" r="20" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="1.5"/>';
+    s1 += text(xs[i], 107, "rank " + i, GOLD, 10);
+  }
+  // the delay grows with distance
+  s1 += text(150, 145, "near → short delay", GREEN, 10);
+  s1 += text(450, 145, "far → long delay", RED, 10);
+  s1 += '<polygon points="330,145 342,145 336,152" fill="' + DIM + '"/>';
+  // the mismatch
+  s1 += text(280, 200, "one delay for all ranks:", RED, 11);
+  s1 += text(280, 218, "the far rank's sampling point lands wrong", RED, 10);
+  s1 += text(280, 250, "DDR flies by: CK and CA string through each die in turn", DIM, 10);
+  document.getElementById("ph1").innerHTML = s1;
+
+  // Step 2: the fix — per-rank ledger
+  var s2 = text(18, 28, "② each rank keeps its own ledger", DIM, 11, "start");
+  // four ledgers
+  var books = [70, 180, 290, 400];
+  for (var k = 0; k < 4; k++) {
+    s2 += '<rect x="' + books[k] + '" y="90" width="46" height="60" rx="4" fill="#1e1e2e" stroke="' + GREEN + '" stroke-width="1.5"/>';
+    s2 += line(books[k] + 8, 90, books[k] + 8, 150, GREEN, 1.5);
+    s2 += text(books[k] + 23, 120, "rank " + k, GREEN, 10);
+    s2 += text(books[k] + 23, 136, "delay", DIM, 9);
+  }
+  // the CS_n switch pointing at one
+  s2 += text(285, 60, "CS_n selects one", GOLD, 11);
+  s2 += '<polygon points="308,72 298,72 303,82" fill="' + GOLD + '"/>';
+  s2 += text(200, 190, "switch to whichever rank's turn → use that rank's ledger", GREEN, 11);
+  s2 += text(200, 250, "each rank's delay compensates its position on the fly-by string", DIM, 10);
+  document.getElementById("ph2").innerHTML = s2;
+
+  // Step 3: the switch — latch vs enable, plus R2R offsets
+  var s3 = text(18, 28, "③ the switch itself needs two compensations", DIM, 11, "start");
+  // worker changing gear (left)
+  s3 += text(120, 70, "swap the gear", DIM, 11);
+  s3 += '<rect x="90" y="84" width="28" height="40" rx="4" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="1.5"/>';
+  s3 += text(104, 108, "EQ", GOLD, 9);
+  s3 += '<rect x="128" y="84" width="28" height="40" rx="4" fill="#1e1e2e" stroke="' + GOLD + '" stroke-width="1.5"/>';
+  s3 += text(142, 108, "PI", GOLD, 9);
+  s3 += text(120, 145, "latching takes a few cycles", DIM, 10);
+  // the whistle (right)
+  s3 += text(390, 70, "the starting whistle", BLUE, 11);
+  s3 += '<ellipse cx="410" cy="95" rx="12" ry="8" fill="' + BLUE + '"/>';
+  s3 += '<rect x="404" y="103" width="12" height="16" fill="' + BLUE + '"/>';
+  s3 += '<path d="M 410 95 Q 430 88 440 92" stroke="' + BLUE + '" stroke-width="2" fill="none"/>';
+  s3 += text(410, 135, "the whistle blows first", BLUE, 10);
+  // the two compensations
+  s3 += text(280, 180, "① rank mux delay:", GOLD, 11);
+  s3 += text(280, 196, "make the whistle wait for the gear change", GOLD, 10);
+  s3 += text(280, 226, "② R2R offsets:", RED, 11);
+  s3 += text(280, 242, "each kind of gear latches at its own speed", RED, 10);
+  s3 += text(280, 258, "→ a separate offset for each", RED, 10);
+  document.getElementById("ph3").innerHTML = s3;
+
+  // step machinery
+  var steps = ["ph1", "ph2", "ph3"];
+  var bubbles = [
+    "Several ranks share one command/address bus. But fly-by strings the dies along, so each rank sits at a different distance from the clock source — and a different delay. One delay for all ranks mismatches the far ones.",
+    "So the PHY keeps a separate delay value per rank, like a ledger per rank. When chip select switches, the PHY switches to the new rank's delay — that's rank delay storage.",
+    "The switch itself isn't free. The PHY has to latch a new set of I/O settings (EQ, PI, offset, RcvEn), which takes a few cycles — but the drive/receive enable blows first. Rank mux delay makes it wait, and each kind of gear gets its own R2R offset."
+  ];
+  var i = 0;
+  var bubble = document.getElementById("bubble");
+  var hint = document.getElementById("hint");
+  var golden = document.getElementById("golden");
+  function render() {
+    steps.forEach(function (s, k) { document.getElementById(s).classList.toggle("show", k === i); });
+    bubble.innerHTML = bubbles[i];
+    hint.textContent = "Step " + (i + 1) + " of " + steps.length;
+    golden.classList.toggle("show", i === steps.length - 1);
+    document.getElementById("prev").disabled = (i === 0);
+    document.getElementById("next").textContent = (i === steps.length - 1) ? "Restart" : "Next ›";
+  }
+  document.getElementById("next").addEventListener("click", function () { i = (i + 1) % steps.length; render(); });
+  document.getElementById("prev").addEventListener("click", function () { i = (i - 1 + steps.length) % steps.length; render(); });
+  render();
+  var t = setInterval(function () { i = (i + 1) % steps.length; render(); }, 5200);
+  document.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { clearInterval(t); }); });
+})();
+</script>
+</body>
+</html>
