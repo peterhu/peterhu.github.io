@@ -5,9 +5,14 @@ categories: [DDR5, Training]
 lang: en
 ---
 
-## It's always that one
+A stick had been working fine on this machine the whole time. After being plugged and unplugged a few times, it started failing training intermittently — four boots, the first three failed, the fourth passed, and the three failed feedbacks were all different. Split the feedback into bits, and the pin that shows up every time is the culprit.
 
-A stick had been working fine on this machine the whole time. After being plugged and unplugged a few times, it started failing training intermittently. Four boots on the same machine — the first three failed, the fourth passed — and the three failed feedbacks were all different:
+<iframe src="/animations/its-always-that-one.html" width="100%" height="720" style="border: none; border-radius: 12px; display: block;" loading="lazy" title="It's always that one — intermittent failure, split the bits"></iframe>
+<p style="text-align: center; color: #888; font-size: 13px; margin-top: 6px;">Auto-plays · <a href="/animations/its-always-that-one.html">open full screen ↗</a></p>
+
+## One — First cut: solid-dead or flaky
+
+This kind of bug is the most annoying — it doesn't fail every time, it fails by luck. Four boots, the first three failed, the fourth passed, and the three failed feedbacks were all different:
 
 ```text
 Run1:  Feedback = 0x90 / 0x81
@@ -15,11 +20,7 @@ Run3:  Feedback = 0xC0
 Run4:  passed
 ```
 
-This kind of bug is the most annoying — it doesn't fail every time, it fails by luck. But then again, "sometimes good, sometimes bad" already tells you a lot on its own.
-
-## One — First cut: solid-dead or flaky
-
-First cut, tell apart the dead-from-welded and the flaky:
+But "sometimes good, sometimes bad" already tells you a lot on its own. First cut, tell apart the dead-from-welded and the flaky:
 
 - **Hard short**: fails 100%, never recovers. A short is welded — this time it shorts, next time it shorts, the feedback is always the same.
 - **Intermittent contact**: good one moment, bad the next, passes by luck.
